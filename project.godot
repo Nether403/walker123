@@ -14,6 +14,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 SimWorld="*res://scripts/core/sim_world.gd"
+Sfx="*res://scripts/ui/sfx.gd"
 
 [display]
 

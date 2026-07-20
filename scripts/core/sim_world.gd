@@ -37,6 +37,7 @@ var paused: bool = true
 var speed_mult: float = 1.0
 var rng: RandomNumberGenerator
 var bootstrapped: bool = false
+var _prev_raid_active: bool = false
 
 
 func _ready() -> void:
@@ -161,6 +162,10 @@ func step(dt: float) -> void:
 	# Noise -> hostiles
 	var noise := walker.noise_volume(terrain)
 	hostiles.tick(dt, walker.world_position, noise, terrain, society, agents, rng)
+	if hostiles.raid_active and not _prev_raid_active:
+		signals.raid_started.emit(hostiles.last_raid_kind)
+		signals.log_message.emit("Hostiles boarding! (%s)" % hostiles.last_raid_kind)
+	_prev_raid_active = hostiles.raid_active
 
 	# Jobs + society
 	scheduler.tick(dt, agents, vehicle, fluids, cargo_bay, society, halted)

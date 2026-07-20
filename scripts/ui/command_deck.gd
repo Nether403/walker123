@@ -30,10 +30,11 @@ func _ready() -> void:
 	%AssignBedsButton.pressed.connect(_rebalance_rooms)
 	%SelectRoomButton.pressed.connect(_cycle_selected_room)
 	%UpgradeRoomButton.pressed.connect(_upgrade_selected_room)
-	%ChooseRouteAButton.pressed.connect(func(): SimWorld.choose_next_leg(0))
-	%ChooseRouteBButton.pressed.connect(func(): SimWorld.choose_next_leg(1))
-	%SaveButton.pressed.connect(func(): SimWorld.save_game())
+	%ChooseRouteAButton.pressed.connect(func(): SimWorld.choose_next_leg(0); Sfx.play("notify"))
+	%ChooseRouteBButton.pressed.connect(func(): SimWorld.choose_next_leg(1); Sfx.play("notify"))
+	%SaveButton.pressed.connect(func(): SimWorld.save_game(); Sfx.play("success"))
 	%LoadButton.pressed.connect(_on_load_pressed)
+	%SecureCargoButton.pressed.connect(func(): Sfx.play("notify"))
 	%LocoAllocSlider.value_changed.connect(_on_power_alloc_changed)
 	%RepairAllocSlider.value_changed.connect(_on_power_alloc_changed)
 	%FarmAllocSlider.value_changed.connect(_on_power_alloc_changed)
@@ -58,7 +59,9 @@ func _cycle_selected_room() -> void:
 
 
 func _upgrade_selected_room() -> void:
+	var mats_before: float = SimWorld.stockpile.get("materials", 0.0)
 	SimWorld.upgrade_room(_selected_room)
+	Sfx.play("success" if SimWorld.stockpile.get("materials", 0.0) < mats_before else "notify")
 	_refresh_room_buttons()
 
 
