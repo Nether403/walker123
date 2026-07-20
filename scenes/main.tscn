@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3 uid="uid://mainscene001"]
+
+[ext_resource type="Script" path="res://scripts/ui/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/ui/command_deck.tscn" id="2_deck"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="CommandDeck" parent="." instance=ExtResource("2_deck")]

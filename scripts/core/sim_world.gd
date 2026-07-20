@@ -1,0 +1,188 @@
+## Central simulation world — autoload singleton.
+extends Node
+
+const STAGGER_ACCEL := 4.5
+const FALL_ACCEL := 9.0
+const BASE_GRAVITY := 9.81
+const POP_FLOOR := 5
+const ANCHORAGE_DISTANCE := 1200.0
+
+var signals: SimSignals
+var clock: SimClock
+var walker: WalkingMachine
+var legs: LegIntegrity
+var ref_frame: InteriorReferenceFrame
+var fluids: FluidNetwork
+var cargo_bay: CargoBay
+var scheduler: JobScheduler
+var society: SocietyDirector
+var vehicle: VehicleSubsystems
+var terrain_map: TerrainMap
+var hostiles: HostileDirector
+var halt_controller: HaltController
+var scenario: ScenarioController
+
+var stockpile: Dictionary = {
+	"food": 80.0,
+	"materials": 60.0,
+	"water": 100.0,
+	"fuel": 70.0,
+}
+
+var agents: Array = []
+var rooms: Array = []
+var cargo_items: Array = []
+var paused: bool = true
+var speed_mult: float = 1.0
+var rng: RandomNumberGenerator
+var bootstrapped: bool = false
+
+
+func _ready() -> void:
+	rng = RandomNumberGenerator.new()
+	rng.seed = 42
+	signals = SimSignals.new()
+	add_child(signals)
+	_bootstrap()
+	bootstrapped = true
+
+
+func _bootstrap() -> void:
+	clock = SimClock.new()
+	legs = LegIntegrity.new(6)
+	walker = WalkingMachine.new()
+	walker.legs = legs
+	ref_frame = InteriorReferenceFrame.new()
+	fluids = FluidNetwork.new()
+	fluids.setup_default_tanks()
+	cargo_bay = CargoBay.new()
+	scheduler = JobScheduler.new()
+	society = SocietyDirector.new()
+	vehicle = VehicleSubsystems.new()
+	terrain_map = TerrainMap.new()
+	terrain_map.setup_scenario_bands()
+	hostiles = HostileDirector.new()
+	halt_controller = HaltController.new()
+	scenario = ScenarioController.new()
+	_spawn_default_rooms()
+	_spawn_default_crew()
+	_spawn_default_cargo()
+	society.recalculate(agents, rooms, stockpile, false)
+
+
+func reset_scenario(seed_value: int = 42) -> void:
+	rng.seed = seed_value
+	agents.clear()
+	rooms.clear()
+	cargo_items.clear()
+	stockpile = {"food": 80.0, "materials": 60.0, "water": 100.0, "fuel": 70.0}
+	_bootstrap()
+	paused = false
+	speed_mult = 1.0
+
+
+func _spawn_default_rooms() -> void:
+	var defs := [
+		["Bridge", Vector2(200, 80), 4],
+		["Barracks", Vector2(80, 200), 12],
+		["Mess", Vector2(220, 200), 10],
+		["Workshop", Vector2(360, 200), 6],
+		["Farm Bay", Vector2(80, 340), 8],
+		["Medbay", Vector2(220, 340), 4],
+		["Cargo Hold", Vector2(360, 340), 8],
+		["Reactor", Vector2(520, 200), 3],
+	]
+	for d in defs:
+		rooms.append(Room.new(d[0], d[1], d[2]))
+
+
+func _spawn_default_crew() -> void:
+	var jobs := [
+		JobRole.ENGINEER, JobRole.ENGINEER, JobRole.HAULER, JobRole.HAULER,
+		JobRole.FARMER, JobRole.FARMER, JobRole.MEDIC, JobRole.GUARD,
+		JobRole.GUARD, JobRole.COOK, JobRole.ENGINEER, JobRole.HAULER,
+		JobRole.FARMER, JobRole.COOK, JobRole.GUARD, JobRole.MEDIC,
+	]
+	for i in jobs.size():
+		var a := PedestrianAgent.new("Crew-%02d" % (i + 1), jobs[i])
+		a.position = Vector2(100 + (i % 8) * 40, 120 + int(i / 8) * 40)
+		agents.append(a)
+	scheduler.register_agents(agents)
+
+
+func _spawn_default_cargo() -> void:
+	cargo_items.append(CargoItem.new("Crate-A", Vector2(360, 360), false, 1.0))
+	cargo_items.append(CargoItem.new("Crate-B", Vector2(400, 360), true, 1.0))
+	cargo_items.append(CargoItem.new("Barrel", Vector2(380, 400), false, 0.6))
+	cargo_bay.items = cargo_items
+
+
+func _process(delta: float) -> void:
+	if paused or scenario == null or scenario.is_finished():
+		return
+	var dt := delta * speed_mult
+	step(dt)
+
+
+## Advance the full simulation by dt seconds (also used by tests).
+func step(dt: float) -> void:
+	clock.advance(dt)
+	var halted := walker.halted
+	halt_controller.tick(dt, halted, vehicle, society, stockpile, hostiles, agents)
+
+	# Vehicle power / locomotion
+	vehicle.tick(dt, walker, legs, stockpile)
+
+	# External motion
+	var terrain := terrain_map.terrain_at(walker.world_position.x)
+	walker.tick(dt, vehicle.available_locomotion_power(), terrain)
+
+	# Reference frame from gait + legs
+	var frame := ref_frame.compute(walker, legs, dt)
+	signals.frame_updated.emit(frame)
+
+	# Interior physics
+	fluids.tick(dt, frame)
+	cargo_bay.tick(dt, frame)
+	for a in agents:
+		a.tick(dt, frame, STAGGER_ACCEL, FALL_ACCEL)
+
+	# Gathering
+	var gather := terrain_map.gather_rate(terrain, walker.speed, halted)
+	stockpile["food"] = minf(stockpile["food"] + gather.food * dt, 500.0)
+	stockpile["materials"] = minf(stockpile["materials"] + gather.materials * dt, 500.0)
+	stockpile["water"] = minf(stockpile["water"] + gather.water * dt, 500.0)
+
+	# Noise -> hostiles
+	var noise := walker.noise_volume(terrain)
+	hostiles.tick(dt, walker.world_position, noise, terrain, society, agents, rng)
+
+	# Jobs + society
+	scheduler.tick(dt, agents, vehicle, fluids, cargo_bay, society, halted)
+	society.tick(dt, agents, rooms, stockpile, halted, hostiles.raid_active)
+	signals.resources_changed.emit(stockpile)
+	signals.morale_changed.emit(society.morale)
+
+	scenario.tick(dt, walker, society, vehicle, agents)
+	signals.tick.emit(dt, clock.sim_time)
+
+
+func set_speed_request(speed: float) -> void:
+	walker.speed_request = clampf(speed, 0.0, walker.max_speed)
+
+
+func set_halted(halted: bool) -> void:
+	walker.set_halted(halted)
+	signals.halt_changed.emit(halted)
+	signals.log_message.emit("Halt for repairs" if halted else "Resuming locomotion")
+
+
+func toggle_cargo_secure(index: int) -> void:
+	if index >= 0 and index < cargo_items.size():
+		cargo_items[index].secured = not cargo_items[index].secured
+
+
+func assign_agent_job(agent_index: int, job: int) -> void:
+	if agent_index >= 0 and agent_index < agents.size():
+		agents[agent_index].job = job
+		agents[agent_index].current_task = null

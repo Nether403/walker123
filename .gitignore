@@ -1,0 +1,20 @@
+# Godot
+.godot/
+*.translation
+export.cfg
+export_presets.cfg
+*.import
+
+# Local tools / binaries
+tools/
+*.x86_64
+
+# OS / editor
+.DS_Store
+*~
+*.swp
+.vscode/
+.idea/
+
+# Test artifacts
+.gutconfig.json.bak
