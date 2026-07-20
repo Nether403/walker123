@@ -187,6 +187,34 @@ func toggle_cargo_secure(index: int) -> void:
 		cargo_items[index].secured = not cargo_items[index].secured
 
 
+## End-of-run summary stats and a headline score.
+func run_summary() -> Dictionary:
+	var survivors := society.living_count(agents)
+	var hull := vehicle.hull_integrity
+	var morale := society.morale
+	var pos := walker.world_position.x
+	var reached: float = minf(pos, scenario.anchorage_x)
+	var won := scenario.won
+	var score := int(
+		survivors * 120
+		+ int(hull * 250.0)
+		+ int(morale * 120.0)
+		+ int(reached)
+		+ (800 if won else 0)
+	)
+	return {
+		"won": won,
+		"reason": scenario.reason,
+		"survivors": survivors,
+		"hull": hull,
+		"morale": morale,
+		"distance": pos,
+		"time": clock.sim_time,
+		"materials": stockpile.get("materials", 0.0),
+		"score": score,
+	}
+
+
 ## Terrain under the walker right now, per the chosen route.
 func current_terrain() -> TerrainType:
 	return terrain_map.catalog[route.terrain_id_at(walker.world_position.x)]

@@ -12,6 +12,7 @@ extends Control
 @onready var log_label: RichTextLabel = %LogLabel
 @onready var interior_view: Control = %InteriorView
 @onready var game_over_label: Label = %GameOverLabel
+@onready var game_over_panel: PanelContainer = %GameOverPanel
 
 var _log_lines: PackedStringArray = PackedStringArray()
 
@@ -36,7 +37,7 @@ func _ready() -> void:
 	%FarmAllocSlider.value_changed.connect(_on_power_alloc_changed)
 	SimWorld.signals.log_message.connect(_on_log)
 	SimWorld.signals.game_over.connect(_on_game_over)
-	game_over_label.visible = false
+	game_over_panel.visible = false
 	_selected_agent = 0
 	_selected_room = 0
 	_refresh_room_buttons()
@@ -103,6 +104,8 @@ func _rebalance_rooms() -> void:
 
 
 func _process(_delta: float) -> void:
+	if game_over_panel.visible and not SimWorld.scenario.is_finished():
+		game_over_panel.visible = false
 	_refresh_bridge()
 	_refresh_systems()
 	_refresh_society()
@@ -140,9 +143,15 @@ func _on_log(text: String) -> void:
 	log_label.text = "\n".join(_log_lines)
 
 
-func _on_game_over(won: bool, reason: String) -> void:
-	game_over_label.visible = true
-	game_over_label.text = ("VICTORY\n" if won else "DEFEAT\n") + reason
+func _on_game_over(won: bool, _reason: String) -> void:
+	var s := SimWorld.run_summary()
+	game_over_panel.visible = true
+	game_over_label.text = "%s\n%s\n\nScore %d\nSurvivors %d   Hull %.0f%%   Morale %.0f%%\nDistance %.0f   Time %.0fs\n\nPress R to start a new run" % [
+		"VICTORY" if won else "DEFEAT",
+		s["reason"],
+		s["score"], s["survivors"], s["hull"] * 100.0, s["morale"] * 100.0,
+		s["distance"], s["time"],
+	]
 	SimWorld.paused = true
 
 
