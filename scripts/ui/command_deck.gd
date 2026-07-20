@@ -35,6 +35,8 @@ func _ready() -> void:
 	%SaveButton.pressed.connect(func(): SimWorld.save_game(); Sfx.play("success"))
 	%LoadButton.pressed.connect(_on_load_pressed)
 	%SecureCargoButton.pressed.connect(func(): Sfx.play("notify"))
+	%HelpButton.pressed.connect(_show_tutorial)
+	%StartButton.pressed.connect(_hide_tutorial)
 	%LocoAllocSlider.value_changed.connect(_on_power_alloc_changed)
 	%RepairAllocSlider.value_changed.connect(_on_power_alloc_changed)
 	%FarmAllocSlider.value_changed.connect(_on_power_alloc_changed)
@@ -45,6 +47,19 @@ func _ready() -> void:
 	_selected_room = 0
 	_refresh_room_buttons()
 	_on_log("Command deck online. Cross six terrain bands to anchorage.")
+	# Show onboarding after Main._ready runs (it unpauses the sim).
+	_show_tutorial.call_deferred()
+
+
+func _show_tutorial() -> void:
+	%TutorialPanel.visible = true
+	SimWorld.paused = true
+
+
+func _hide_tutorial() -> void:
+	%TutorialPanel.visible = false
+	SimWorld.paused = false
+	Sfx.play("success")
 
 
 var _selected_agent: int = 0

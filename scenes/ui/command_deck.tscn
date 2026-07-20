@@ -101,6 +101,11 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Load"
 
+[node name="HelpButton" type="Button" parent="Root/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "?"
+
 [node name="Body" type="HSplitContainer" parent="Root"]
 layout_mode = 2
 size_flags_vertical = 3
@@ -378,3 +383,55 @@ theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 vertical_alignment = 1
 text = "GAME OVER"
+
+[node name="TutorialPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -230.0
+offset_right = 360.0
+offset_bottom = 230.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TutorialMargin" type="MarginContainer" parent="./TutorialPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="TutorialBox" type="VBoxContainer" parent="./TutorialPanel/TutorialMargin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TutorialTitle" type="Label" parent="./TutorialPanel/TutorialMargin/TutorialBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.95, 0.85, 0.4, 1)
+horizontal_alignment = 1
+text = "WALKING MACHINE — HOW TO PLAY"
+
+[node name="TutorialBody" type="Label" parent="./TutorialPanel/TutorialMargin/TutorialBox"]
+layout_mode = 2
+autowrap_mode = 3
+text = "Goal: guide the walking machine to the anchorage at distance 1200 with crew alive and hull intact.
+
+BRIDGE — pick each leg's route: two terrains with different speed / noise / gather / wear tradeoffs.
+SYSTEMS — split reactor power between Move (speed), Repair (mend hull & legs under way, costs materials) and Farm (more food & water).
+SOCIETY — reassign jobs and upgrade rooms with materials (bigger Barracks eases crowding; Reactor adds power; Farm Bay adds yield).
+
+Watch morale, food, hull and legs. Halt for fast repairs but it drains stores, raises unrest and draws enemies.
+
+Keys: Space pause · 1/2/3 sim speed · H halt · R new run."
+
+[node name="StartButton" type="Button" parent="./TutorialPanel/TutorialMargin/TutorialBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Start Run"
