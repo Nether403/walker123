@@ -1,4 +1,4 @@
-extends Node2D
+extends Control
 ## Main scenario boot — mounts Command Deck UI.
 
 func _ready() -> void:
