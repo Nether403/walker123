@@ -177,6 +177,73 @@ layout_mode = 2
 autowrap_mode = 3
 text = "Fluids"
 
+[node name="PowerAllocTitle" type="Label" parent="Root/Body/Left/Tabs/Systems/SystemsPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "— Power Allocation —"
+
+[node name="AllocHelp" type="Label" parent="Root/Body/Left/Tabs/Systems/SystemsPanel"]
+layout_mode = 2
+autowrap_mode = 3
+text = "Split surplus reactor power. Repairs mend hull/legs under way (costs materials); Farming boosts food/water; Locomotion sustains speed when fuel runs low."
+
+[node name="LocoAllocRow" type="HBoxContainer" parent="Root/Body/Left/Tabs/Systems/SystemsPanel"]
+layout_mode = 2
+
+[node name="L" type="Label" parent="Root/Body/Left/Tabs/Systems/SystemsPanel/LocoAllocRow"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+text = "Move"
+
+[node name="LocoAllocSlider" type="HSlider" parent="Root/Body/Left/Tabs/Systems/SystemsPanel/LocoAllocRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 100.0
+step = 5.0
+value = 50.0
+
+[node name="RepairAllocRow" type="HBoxContainer" parent="Root/Body/Left/Tabs/Systems/SystemsPanel"]
+layout_mode = 2
+
+[node name="L" type="Label" parent="Root/Body/Left/Tabs/Systems/SystemsPanel/RepairAllocRow"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+text = "Repair"
+
+[node name="RepairAllocSlider" type="HSlider" parent="Root/Body/Left/Tabs/Systems/SystemsPanel/RepairAllocRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 100.0
+step = 5.0
+value = 20.0
+
+[node name="FarmAllocRow" type="HBoxContainer" parent="Root/Body/Left/Tabs/Systems/SystemsPanel"]
+layout_mode = 2
+
+[node name="L" type="Label" parent="Root/Body/Left/Tabs/Systems/SystemsPanel/FarmAllocRow"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+text = "Farm"
+
+[node name="FarmAllocSlider" type="HSlider" parent="Root/Body/Left/Tabs/Systems/SystemsPanel/FarmAllocRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 100.0
+step = 5.0
+value = 30.0
+
+[node name="AllocLabel" type="Label" parent="Root/Body/Left/Tabs/Systems/SystemsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+text = "Alloc"
+
 [node name="Society" type="ScrollContainer" parent="Root/Body/Left/Tabs"]
 layout_mode = 2
 

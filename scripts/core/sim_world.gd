@@ -147,11 +147,12 @@ func step(dt: float) -> void:
 	for a in agents:
 		a.tick(dt, frame, STAGGER_ACCEL, FALL_ACCEL)
 
-	# Gathering
+	# Gathering (farming power allocation boosts food/water yield)
 	var gather := terrain_map.gather_rate(terrain, walker.speed, halted)
-	stockpile["food"] = minf(stockpile["food"] + gather.food * dt, 500.0)
+	var farm_mult := vehicle.farming_gather_multiplier()
+	stockpile["food"] = minf(stockpile["food"] + gather.food * farm_mult * dt, 500.0)
 	stockpile["materials"] = minf(stockpile["materials"] + gather.materials * dt, 500.0)
-	stockpile["water"] = minf(stockpile["water"] + gather.water * dt, 500.0)
+	stockpile["water"] = minf(stockpile["water"] + gather.water * farm_mult * dt, 500.0)
 
 	# Noise -> hostiles
 	var noise := walker.noise_volume(terrain)

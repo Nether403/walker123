@@ -27,6 +27,9 @@ func _ready() -> void:
 	%SecureCargoButton.pressed.connect(_secure_first_unsecured)
 	%CycleJobButton.pressed.connect(_cycle_selected_job)
 	%AssignBedsButton.pressed.connect(_rebalance_rooms)
+	%LocoAllocSlider.value_changed.connect(_on_power_alloc_changed)
+	%RepairAllocSlider.value_changed.connect(_on_power_alloc_changed)
+	%FarmAllocSlider.value_changed.connect(_on_power_alloc_changed)
 	SimWorld.signals.log_message.connect(_on_log)
 	SimWorld.signals.game_over.connect(_on_game_over)
 	game_over_label.visible = false
@@ -81,6 +84,11 @@ func _process(_delta: float) -> void:
 func _on_speed_changed(v: float) -> void:
 	if not SimWorld.walker.halted:
 		SimWorld.set_speed_request(v)
+
+
+func _on_power_alloc_changed(_v: float) -> void:
+	SimWorld.vehicle.set_power_alloc(
+		%LocoAllocSlider.value, %RepairAllocSlider.value, %FarmAllocSlider.value)
 
 
 func _on_halt_pressed() -> void:
@@ -148,6 +156,11 @@ func _refresh_systems() -> void:
 	for tank in SimWorld.fluids.tanks:
 		fluid_txt += "%s %.0f%%  " % [tank.id, tank.fill_ratio() * 100.0]
 	%FluidsLabel.text = fluid_txt
+	var na := v.normalized_alloc()
+	%AllocLabel.text = "Move %.0f%% · Repair %.0f%% · Farm %.0f%%   (budget %.0f | repair mats/s %.2f | farm x%.2f)" % [
+		na["locomotion"] * 100.0, na["repairs"] * 100.0, na["farming"] * 100.0,
+		v.power_budget(), v.last_repair_draw / maxf(get_process_delta_time(), 0.0001), v.farming_gather_multiplier(),
+	]
 
 
 func _refresh_society() -> void:
