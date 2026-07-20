@@ -29,6 +29,8 @@ func _ready() -> void:
 	%AssignBedsButton.pressed.connect(_rebalance_rooms)
 	%SelectRoomButton.pressed.connect(_cycle_selected_room)
 	%UpgradeRoomButton.pressed.connect(_upgrade_selected_room)
+	%ChooseRouteAButton.pressed.connect(func(): SimWorld.choose_next_leg(0))
+	%ChooseRouteBButton.pressed.connect(func(): SimWorld.choose_next_leg(1))
 	%LocoAllocSlider.value_changed.connect(_on_power_alloc_changed)
 	%RepairAllocSlider.value_changed.connect(_on_power_alloc_changed)
 	%FarmAllocSlider.value_changed.connect(_on_power_alloc_changed)
@@ -145,7 +147,7 @@ func _on_game_over(won: bool, reason: String) -> void:
 
 
 func _refresh_bridge() -> void:
-	var t := SimWorld.terrain_map.terrain_at(SimWorld.walker.world_position.x)
+	var t := SimWorld.current_terrain()
 	var noise := SimWorld.walker.noise_volume(t)
 	status_label.text = "Pos %.0f | Speed %.1f | Terrain %s | Noise %.1f | Hostiles %d | Risk %.2f | Time %.0fs" % [
 		SimWorld.walker.world_position.x,
@@ -162,6 +164,21 @@ func _refresh_bridge() -> void:
 	%FuelLabel.text = "Fuel: %.0f" % SimWorld.stockpile.fuel
 	%MoraleLabel.text = "Morale: %.0f%%" % (SimWorld.society.morale * 100.0)
 	halt_btn.text = "Resume Locomotion" if SimWorld.walker.halted else "Halt for Repairs"
+	_refresh_route()
+
+
+func _terrain_brief(t: TerrainType) -> String:
+	return "%s (spd x%.2f, noise x%.2f, food %.1f, mats %.1f, wear x%.2f)" % [
+		t.display_name, t.speed_multiplier, t.noise_multiplier,
+		t.gather_food, t.gather_materials, t.wear_multiplier]
+
+
+func _refresh_route() -> void:
+	var opts := SimWorld.next_leg_options()
+	var sel := SimWorld.next_leg_selected_id()
+	%ChooseRouteAButton.text = "Take A: " + opts[0].display_name + (" ✓" if opts[0].id == sel else "")
+	%ChooseRouteBButton.text = "Take B: " + opts[1].display_name + (" ✓" if opts[1].id == sel else "")
+	%RouteLabel.text = "A: %s\nB: %s" % [_terrain_brief(opts[0]), _terrain_brief(opts[1])]
 
 
 func _refresh_systems() -> void:

@@ -137,6 +137,27 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Morale"
 
+[node name="RouteTitle" type="Label" parent="Root/Body/Left/Tabs/Bridge/BridgePanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "— Next Leg Route —"
+
+[node name="RouteLabel" type="Label" parent="Root/Body/Left/Tabs/Bridge/BridgePanel"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+text = "Route"
+
+[node name="ChooseRouteAButton" type="Button" parent="Root/Body/Left/Tabs/Bridge/BridgePanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Take Route A"
+
+[node name="ChooseRouteBButton" type="Button" parent="Root/Body/Left/Tabs/Bridge/BridgePanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Take Route B"
+
 [node name="BridgeHelp" type="Label" parent="Root/Body/Left/Tabs/Bridge/BridgePanel"]
 layout_mode = 2
 autowrap_mode = 3

@@ -18,6 +18,7 @@ var scheduler: JobScheduler
 var society: SocietyDirector
 var vehicle: VehicleSubsystems
 var terrain_map: TerrainMap
+var route: RouteController
 var hostiles: HostileDirector
 var halt_controller: HaltController
 var scenario: ScenarioController
@@ -61,6 +62,8 @@ func _bootstrap() -> void:
 	vehicle = VehicleSubsystems.new()
 	terrain_map = TerrainMap.new()
 	terrain_map.setup_scenario_bands()
+	route = RouteController.new()
+	route.setup(GameData.terrain_ids(), rng.seed)
 	hostiles = HostileDirector.new()
 	halt_controller = HaltController.new()
 	scenario = ScenarioController.new()
@@ -134,8 +137,8 @@ func step(dt: float) -> void:
 	vehicle.generator_ceiling = 100.0 + reactor_power_bonus()
 	vehicle.tick(dt, walker, legs, stockpile)
 
-	# External motion
-	var terrain := terrain_map.terrain_at(walker.world_position.x)
+	# External motion (terrain comes from the chosen route)
+	var terrain := current_terrain()
 	walker.tick(dt, vehicle.available_locomotion_power(), terrain)
 
 	# Reference frame from gait + legs
@@ -182,6 +185,32 @@ func set_halted(halted: bool) -> void:
 func toggle_cargo_secure(index: int) -> void:
 	if index >= 0 and index < cargo_items.size():
 		cargo_items[index].secured = not cargo_items[index].secured
+
+
+## Terrain under the walker right now, per the chosen route.
+func current_terrain() -> TerrainType:
+	return terrain_map.catalog[route.terrain_id_at(walker.world_position.x)]
+
+
+## The two TerrainType options for the upcoming leg.
+func next_leg_options() -> Array:
+	var seg := route.next_segment(walker.world_position.x)
+	var ids := route.options_for(seg)
+	return [terrain_map.catalog[ids[0]], terrain_map.catalog[ids[1]]]
+
+
+## The terrain id currently selected for the upcoming leg.
+func next_leg_selected_id() -> String:
+	return route.selected_id(route.next_segment(walker.world_position.x))
+
+
+## Commit one of the two options (0 or 1) for the upcoming leg.
+func choose_next_leg(option_index: int) -> void:
+	var seg := route.next_segment(walker.world_position.x)
+	var ids := route.options_for(seg)
+	var idx := clampi(option_index, 0, ids.size() - 1)
+	route.choose(seg, ids[idx])
+	signals.log_message.emit("Route set: next leg -> %s" % terrain_map.catalog[ids[idx]].display_name)
 
 
 ## Extra generator ceiling from upgraded Reactor rooms.
