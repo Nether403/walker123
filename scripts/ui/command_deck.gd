@@ -32,6 +32,8 @@ func _ready() -> void:
 	%UpgradeRoomButton.pressed.connect(_upgrade_selected_room)
 	%ChooseRouteAButton.pressed.connect(func(): SimWorld.choose_next_leg(0))
 	%ChooseRouteBButton.pressed.connect(func(): SimWorld.choose_next_leg(1))
+	%SaveButton.pressed.connect(func(): SimWorld.save_game())
+	%LoadButton.pressed.connect(_on_load_pressed)
 	%LocoAllocSlider.value_changed.connect(_on_power_alloc_changed)
 	%RepairAllocSlider.value_changed.connect(_on_power_alloc_changed)
 	%FarmAllocSlider.value_changed.connect(_on_power_alloc_changed)
@@ -120,6 +122,18 @@ func _on_speed_changed(v: float) -> void:
 func _on_power_alloc_changed(_v: float) -> void:
 	SimWorld.vehicle.set_power_alloc(
 		%LocoAllocSlider.value, %RepairAllocSlider.value, %FarmAllocSlider.value)
+
+
+func _on_load_pressed() -> void:
+	if not SimWorld.load_game():
+		return
+	# Sync controls to the loaded state.
+	speed_slider.set_value_no_signal(SimWorld.walker.speed_request)
+	var a := SimWorld.vehicle.normalized_alloc()
+	%LocoAllocSlider.set_value_no_signal(a["locomotion"] * 100.0)
+	%RepairAllocSlider.set_value_no_signal(a["repairs"] * 100.0)
+	%FarmAllocSlider.set_value_no_signal(a["farming"] * 100.0)
+	_refresh_room_buttons()
 
 
 func _on_halt_pressed() -> void:
