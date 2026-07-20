@@ -5,6 +5,8 @@ const LIFE_SUPPORT_DRAW := 15.0
 const PUMP_DRAW := 8.0
 
 var generator_output: float = 100.0
+## Max generator output; raised by upgrading Reactor rooms.
+var generator_ceiling: float = 100.0
 var battery: float = 80.0
 var battery_capacity: float = 100.0
 var load: float = 0.0
@@ -57,7 +59,7 @@ func tick(dt: float, walker: WalkingMachine, legs: LegIntegrity, stockpile: Dict
 	# Fuel consumption for generator
 	if stockpile.get("fuel", 0.0) > 0.0:
 		stockpile["fuel"] = maxf(0.0, stockpile["fuel"] - 0.08 * dt)
-		generator_output = move_toward(generator_output, 100.0, 20.0 * dt)
+		generator_output = move_toward(generator_output, generator_ceiling, 20.0 * dt)
 	else:
 		generator_output = move_toward(generator_output, 20.0, 15.0 * dt)
 

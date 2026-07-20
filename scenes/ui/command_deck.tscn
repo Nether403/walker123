@@ -273,6 +273,16 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Rebalance Room Assignments"
 
+[node name="SelectRoomButton" type="Button" parent="Root/Body/Left/Tabs/Society/SocietyPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Select Room"
+
+[node name="UpgradeRoomButton" type="Button" parent="Root/Body/Left/Tabs/Society/SocietyPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Upgrade Room"
+
 [node name="RoomsLabel" type="Label" parent="Root/Body/Left/Tabs/Society/SocietyPanel"]
 unique_name_in_owner = true
 layout_mode = 2

@@ -27,6 +27,8 @@ func _ready() -> void:
 	%SecureCargoButton.pressed.connect(_secure_first_unsecured)
 	%CycleJobButton.pressed.connect(_cycle_selected_job)
 	%AssignBedsButton.pressed.connect(_rebalance_rooms)
+	%SelectRoomButton.pressed.connect(_cycle_selected_room)
+	%UpgradeRoomButton.pressed.connect(_upgrade_selected_room)
 	%LocoAllocSlider.value_changed.connect(_on_power_alloc_changed)
 	%RepairAllocSlider.value_changed.connect(_on_power_alloc_changed)
 	%FarmAllocSlider.value_changed.connect(_on_power_alloc_changed)
@@ -34,10 +36,34 @@ func _ready() -> void:
 	SimWorld.signals.game_over.connect(_on_game_over)
 	game_over_label.visible = false
 	_selected_agent = 0
+	_selected_room = 0
+	_refresh_room_buttons()
 	_on_log("Command deck online. Cross six terrain bands to anchorage.")
 
 
 var _selected_agent: int = 0
+var _selected_room: int = 0
+
+
+func _cycle_selected_room() -> void:
+	if SimWorld.rooms.is_empty():
+		return
+	_selected_room = (_selected_room + 1) % SimWorld.rooms.size()
+	_refresh_room_buttons()
+
+
+func _upgrade_selected_room() -> void:
+	SimWorld.upgrade_room(_selected_room)
+	_refresh_room_buttons()
+
+
+func _refresh_room_buttons() -> void:
+	if SimWorld.rooms.is_empty():
+		return
+	_selected_room = clampi(_selected_room, 0, SimWorld.rooms.size() - 1)
+	var r: Room = SimWorld.rooms[_selected_room]
+	%SelectRoomButton.text = "Room: %s (Lvl %d, cap %d)" % [r.room_type, r.level, r.capacity]
+	%UpgradeRoomButton.text = "Upgrade %s  (%d mat)" % [r.room_type, r.upgrade_cost()]
 
 
 func _cycle_selected_job() -> void:
@@ -186,5 +212,5 @@ func _refresh_society() -> void:
 	%CrewList.text = "\n".join(lines)
 	var room_lines: PackedStringArray = PackedStringArray()
 	for r in SimWorld.rooms:
-		room_lines.append("%s cap %d assigned %d (%.0f%%)" % [r.room_type, r.capacity, r.assigned, r.crowding_ratio() * 100.0])
+		room_lines.append("%s Lvl%d cap %d assigned %d (%.0f%%)" % [r.room_type, r.level, r.capacity, r.assigned, r.crowding_ratio() * 100.0])
 	%RoomsLabel.text = "\n".join(room_lines)

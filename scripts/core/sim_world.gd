@@ -130,7 +130,8 @@ func step(dt: float) -> void:
 	var halted := walker.halted
 	halt_controller.tick(dt, halted, vehicle, society, stockpile, hostiles, agents)
 
-	# Vehicle power / locomotion
+	# Vehicle power / locomotion (Reactor upgrades raise generator ceiling)
+	vehicle.generator_ceiling = 100.0 + reactor_power_bonus()
 	vehicle.tick(dt, walker, legs, stockpile)
 
 	# External motion
@@ -149,7 +150,7 @@ func step(dt: float) -> void:
 
 	# Gathering (farming power allocation boosts food/water yield)
 	var gather := terrain_map.gather_rate(terrain, walker.speed, halted)
-	var farm_mult := vehicle.farming_gather_multiplier()
+	var farm_mult := vehicle.farming_gather_multiplier() + farm_room_bonus()
 	stockpile["food"] = minf(stockpile["food"] + gather.food * farm_mult * dt, 500.0)
 	stockpile["materials"] = minf(stockpile["materials"] + gather.materials * dt, 500.0)
 	stockpile["water"] = minf(stockpile["water"] + gather.water * farm_mult * dt, 500.0)
@@ -181,6 +182,41 @@ func set_halted(halted: bool) -> void:
 func toggle_cargo_secure(index: int) -> void:
 	if index >= 0 and index < cargo_items.size():
 		cargo_items[index].secured = not cargo_items[index].secured
+
+
+## Extra generator ceiling from upgraded Reactor rooms.
+func reactor_power_bonus() -> float:
+	var bonus := 0.0
+	for r in rooms:
+		if r.room_type == "Reactor":
+			bonus += float(r.level - 1) * 15.0
+	return bonus
+
+
+## Additive food/water gather bonus from upgraded Farm Bay rooms.
+func farm_room_bonus() -> float:
+	var bonus := 0.0
+	for r in rooms:
+		if r.room_type == "Farm Bay":
+			bonus += float(r.level - 1) * 0.25
+	return bonus
+
+
+## Spend materials to upgrade a room. Returns true on success.
+func upgrade_room(index: int) -> bool:
+	if index < 0 or index >= rooms.size():
+		return false
+	var room: Room = rooms[index]
+	var cost: int = room.upgrade_cost()
+	if stockpile.get("materials", 0.0) < float(cost):
+		signals.log_message.emit("Not enough materials to upgrade %s (need %d)." % [room.room_type, cost])
+		return false
+	stockpile["materials"] -= float(cost)
+	room.upgrade()
+	society.recalculate(agents, rooms, stockpile, walker.halted)
+	signals.resources_changed.emit(stockpile)
+	signals.log_message.emit("Upgraded %s to Lvl %d (cap %d)." % [room.room_type, room.level, room.capacity])
+	return true
 
 
 func assign_agent_job(agent_index: int, job: int) -> void:
